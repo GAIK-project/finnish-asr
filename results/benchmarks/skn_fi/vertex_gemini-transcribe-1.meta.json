@@ -1,0 +1,25 @@
+{
+  "arm_id": "vertex_gemini-transcribe-1",
+  "model": "gemini-transcribe-1",
+  "provider": "google-vertex",
+  "params": {
+    "language_codes": [
+      "fi-FI"
+    ],
+    "location": "eu and us (whichever had capacity)",
+    "mode": "default (verbatim)"
+  },
+  "benchmark": "SKN dialect test, 10 held-out municipalities, human standard-Finnish reference",
+  "dataset": "GAIK-project/skn-finnish-dialects-asr",
+  "revision": "ee98f5e16dcb0986a5514b787bee100962be3bf6",
+  "utterances": 600,
+  "failed_this_run": 0,
+  "workers": 8,
+  "transcribe_s": 5265.1,
+  "usage": {
+    "candidates_token_count": 36517,
+    "prompt_token_count": 224236,
+    "total_token_count": 260753
+  },
+  "gpu": null
+}

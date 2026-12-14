@@ -1,0 +1,23 @@
+{
+  "arm_id": "vertex_gemini-transcribe-1",
+  "model": "gemini-transcribe-1",
+  "provider": "google-vertex",
+  "params": {
+    "language_codes": [
+      "fi-FI"
+    ],
+    "location": "eu and us (whichever had capacity)",
+    "mode": "default (verbatim)"
+  },
+  "benchmark": "FLEURS Finnish test, read Wikipedia sentences",
+  "utterances": 918,
+  "failed_this_run": 0,
+  "workers": 1,
+  "transcribe_s": 7618.6,
+  "usage": {
+    "candidates_token_count": 26722,
+    "prompt_token_count": 194390,
+    "total_token_count": 221112
+  },
+  "gpu": null
+}

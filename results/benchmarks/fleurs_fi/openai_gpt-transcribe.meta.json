@@ -1,0 +1,21 @@
+{
+  "arm_id": "openai_gpt-transcribe",
+  "model": "gpt-transcribe",
+  "provider": "openai",
+  "params": {
+    "extra_body": {
+      "languages": [
+        "fi"
+      ]
+    }
+  },
+  "benchmark": "FLEURS Finnish test, read Wikipedia sentences",
+  "utterances": 918,
+  "failed_this_run": 0,
+  "workers": 4,
+  "transcribe_s": 422.7,
+  "usage": {
+    "seconds": 12334.0
+  },
+  "gpu": null
+}

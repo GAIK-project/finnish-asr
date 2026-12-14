@@ -1,23 +1,23 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-10-15T14:14:05+00:00",
+  "generated_at_utc": "2026-12-14T16:57:35+00:00",
   "repo": "GAIK-project/finnish-asr",
-  "repo_commit": "fc421139db305e69cefa19bbecc64f3fd59fbbb7",
+  "repo_commit": "5e6674612a49a737c4d185759e2473d1f3c217ac",
   "repo_dirty": true,
   "app_under_test": "Finnish ASR model comparison (FLEURS Finnish test, read Wikipedia sentences, API services)",
   "runner_path": "scripts/run_api_benchmark.py",
   "dataset_path": null,
   "dataset_git_object": null,
   "model_or_deployment": [
-    "chirp_3"
+    "gemini-transcribe-1"
   ],
   "cli_args": [
     "--bench",
     "fleurs_fi",
-    "--arm",
-    "google_chirp-3",
     "--workers",
-    "6"
+    "1",
+    "--arm",
+    "vertex_gemini-transcribe-1"
   ],
   "env": {
     "GOOGLE_APPLICATION_CREDENTIALS": "set",
@@ -26,7 +26,7 @@
   "extra": {
     "bench": "fleurs_fi",
     "arms": [
-      "google_chirp-3"
+      "vertex_gemini-transcribe-1"
     ],
     "limit": null
   }

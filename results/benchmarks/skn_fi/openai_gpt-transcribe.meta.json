@@ -1,0 +1,23 @@
+{
+  "arm_id": "openai_gpt-transcribe",
+  "model": "gpt-transcribe",
+  "provider": "openai",
+  "params": {
+    "extra_body": {
+      "languages": [
+        "fi"
+      ]
+    }
+  },
+  "benchmark": "SKN dialect test, 10 held-out municipalities, human standard-Finnish reference",
+  "dataset": "GAIK-project/skn-finnish-dialects-asr",
+  "revision": "ee98f5e16dcb0986a5514b787bee100962be3bf6",
+  "utterances": 600,
+  "failed_this_run": 0,
+  "workers": 4,
+  "transcribe_s": 224.4,
+  "usage": {
+    "seconds": 9252.0
+  },
+  "gpu": null
+}

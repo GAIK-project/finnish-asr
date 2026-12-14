@@ -24,6 +24,24 @@ def test_committed_scores_reproduce_from_the_jsonl(bench: str) -> None:
         assert len(meta["output_sha256"]) == 64 and len(meta["input_manifest_sha256"]) == 64
 
 
+@pytest.mark.parametrize("bench", ["fleurs_fi", "voxpopuli_fi", "skn_fi"])
+def test_rescoring_keeps_the_adopted_rows(bench: str) -> None:
+    """A rescore must not drop the rows whose per-utterance files are not in the repository."""
+    committed = json.loads((RESULTS / bench / "scores.json").read_text(encoding="utf-8"))["arms"]
+    assert {r["arm_id"] for r in committed} <= {r["arm_id"] for r in sb.all_rows(bench)}
+    assert "vllm_nemotron-3.5-transcribe" in {r["arm_id"] for r in sb.all_rows(bench)}
+
+
+def test_a_run_under_way_is_left_out(tmp_path, monkeypatch) -> None:
+    d = tmp_path / "benchmarks" / "fleurs_fi"
+    d.mkdir(parents=True)
+    row = json.dumps({"id": "a.wav", "ref": "yksi kaksi", "hyp": "yksi kaksi", "seconds": 1.0}) + "\n"
+    (d / "hf_whisper-large-v3.jsonl").write_text(row * 2, encoding="utf-8")
+    (d / "half.jsonl").write_text(row, encoding="utf-8")
+    monkeypatch.setattr(sb, "RESULTS_DIR", tmp_path)
+    assert [r["arm_id"] for r in sb.score_rows("fleurs_fi")] == ["hf_whisper-large-v3"]
+
+
 def test_lamurre_has_numbers_only_and_falls_back_to_its_scores_json() -> None:
     d = RESULTS / "lamurre_fi"
     if list(d.glob("*.jsonl")):

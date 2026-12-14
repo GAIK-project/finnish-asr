@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-10-30T12:00:00+00:00",
+  "generated_utc": "2026-12-14T16:58:28+00:00",
   "benchmark": "facebook/voxpopuli fi test",
   "arms": [
     {
@@ -78,6 +78,66 @@
       "gpu": "AMD Instinct MI250X"
     },
     {
+      "arm_id": "vertex_gemini-4-hydrogen-std",
+      "label": "Gemini 4 Hydrogen (API, asked for standard Finnish)",
+      "utterances": 478,
+      "WER": 9.7021,
+      "CER": 4.9456,
+      "SUB": 4.2855,
+      "DEL": 3.4184,
+      "INS": 1.9982,
+      "ref_words": 7957,
+      "empty_hyps": 0,
+      "seconds_per_utterance": 7.959,
+      "model": "gemini-4-hydrogen",
+      "gpu": null
+    },
+    {
+      "arm_id": "azure_mai-transcribe-2.5",
+      "label": "Microsoft MAI-Transcribe-2.5 (API)",
+      "utterances": 478,
+      "WER": 9.9912,
+      "CER": 4.9648,
+      "SUB": 4.4489,
+      "DEL": 3.2801,
+      "INS": 2.2622,
+      "ref_words": 7957,
+      "empty_hyps": 1,
+      "seconds_per_utterance": 1.119,
+      "model": "MAI-Transcribe-2.5",
+      "gpu": null
+    },
+    {
+      "arm_id": "openai_gpt-transcribe",
+      "label": "OpenAI gpt-transcribe (API)",
+      "utterances": 478,
+      "WER": 10.1671,
+      "CER": 4.9089,
+      "SUB": 5.3915,
+      "DEL": 3.167,
+      "INS": 1.6086,
+      "ref_words": 7957,
+      "empty_hyps": 1,
+      "seconds_per_utterance": 1.262,
+      "model": "gpt-transcribe",
+      "gpu": null
+    },
+    {
+      "arm_id": "vertex_gemini-4-hydrogen",
+      "label": "Gemini 4 Hydrogen (API, asked to write as spoken)",
+      "utterances": 478,
+      "WER": 10.3808,
+      "CER": 5.0795,
+      "SUB": 4.5872,
+      "DEL": 3.3807,
+      "INS": 2.413,
+      "ref_words": 7957,
+      "empty_hyps": 0,
+      "seconds_per_utterance": 7.746,
+      "model": "gemini-4-hydrogen",
+      "gpu": null
+    },
+    {
       "arm_id": "ft_whisper-large-v3-fi-skn",
       "label": "**Ours: round 1**",
       "utterances": 478,
@@ -91,6 +151,21 @@
       "seconds_per_utterance": 1.332,
       "model": "whisper-large-v3-fi-skn",
       "gpu": "AMD Instinct MI250X"
+    },
+    {
+      "arm_id": "vertex_gemini-transcribe-1",
+      "label": "Google Gemini Transcribe 1 (API)",
+      "utterances": 478,
+      "WER": 10.5693,
+      "CER": 5.053,
+      "SUB": 4.9768,
+      "DEL": 3.7703,
+      "INS": 1.8223,
+      "ref_words": 7957,
+      "empty_hyps": 1,
+      "seconds_per_utterance": 21.325,
+      "model": "gemini-transcribe-1",
+      "gpu": null
     },
     {
       "arm_id": "ft_whisper-large-v3-fi-pilot",
@@ -346,6 +421,21 @@
       "seconds_per_utterance": 1.443,
       "model": "whisper-large-v3-fi-skn-punct",
       "gpu": "AMD Instinct MI250X"
+    },
+    {
+      "arm_id": "hf_rumble-2-flash",
+      "label": "Reson8 Rumble-2-Flash",
+      "utterances": 478,
+      "WER": 12.643,
+      "CER": 5.3708,
+      "SUB": 6.8745,
+      "DEL": 3.8331,
+      "INS": 1.9354,
+      "ref_words": 7957,
+      "empty_hyps": 1,
+      "seconds_per_utterance": 4.119,
+      "model": "Reson8/Rumble-2-Flash",
+      "gpu": null
     },
     {
       "arm_id": "hf_whisper-large-v3",

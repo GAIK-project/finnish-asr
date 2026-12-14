@@ -1,0 +1,23 @@
+{
+  "arm_id": "vertex_gemini-transcribe-1",
+  "model": "gemini-transcribe-1",
+  "provider": "google-vertex",
+  "params": {
+    "language_codes": [
+      "fi-FI"
+    ],
+    "location": "eu and us (whichever had capacity)",
+    "mode": "default (verbatim)"
+  },
+  "benchmark": "VoxPopuli Finnish test, European Parliament speech",
+  "utterances": 478,
+  "failed_this_run": 0,
+  "workers": 8,
+  "transcribe_s": 1545.6,
+  "usage": {
+    "candidates_token_count": 5441,
+    "prompt_token_count": 29789,
+    "total_token_count": 35230
+  },
+  "gpu": null
+}

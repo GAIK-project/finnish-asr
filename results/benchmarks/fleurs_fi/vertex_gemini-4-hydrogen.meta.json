@@ -1,0 +1,21 @@
+{
+  "arm_id": "vertex_gemini-4-hydrogen",
+  "model": "gemini-4-hydrogen",
+  "provider": "google-vertex",
+  "params": {
+    "thinking_level": "low",
+    "prompt": "Transcribe this Finnish speech exactly as spoken, in Finnish. Do not translate, summarise or correct the speakers. Output only the transcript as plain text, without timestamps or speaker labels."
+  },
+  "benchmark": "FLEURS Finnish test, read Wikipedia sentences",
+  "utterances": 918,
+  "failed_this_run": 0,
+  "workers": 8,
+  "transcribe_s": 961.4,
+  "usage": {
+    "candidates_token_count": 40924,
+    "prompt_token_count": 381261,
+    "thoughts_token_count": 206650,
+    "total_token_count": 628835
+  },
+  "gpu": null
+}

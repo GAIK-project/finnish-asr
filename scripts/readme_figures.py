@@ -214,9 +214,15 @@ def data_sources() -> str:
 
 
 LEADERBOARD_OURS = {"ft_whisper-large-v3-fi-parl"}  # the front page compares the main model only
+LEADERBOARD_SKIP = {"vertex_gemini-4-hydrogen"}  # shown with one prompt, the one that asks for standard Finnish
 DIALECT_SHORT = {  # arm -> (label, group); arms missing from scores.json are left out
     "ft_whisper-large-v3-fi-parl": ("Ours, main model", "ours"),
     "ft_whisper-large-v3-fi-skn-punct-best": ("Ours, first model (v1.0)", "ours"),
+    "vertex_gemini-4-hydrogen-std": ("Gemini 4 Hydrogen, asked for standard Finnish", "API"),
+    "vertex_gemini-4-hydrogen": ("Gemini 4 Hydrogen, asked to write as spoken", "API"),
+    "vertex_gemini-transcribe-1": ("Google Gemini Transcribe 1", "API"),
+    "azure_mai-transcribe-2.5": ("Microsoft MAI-Transcribe-2.5", "API"),
+    "openai_gpt-transcribe": ("OpenAI gpt-transcribe", "API"),
     "vertex_gemini-3.5-flash": ("Gemini 3.5 Flash, asked to write as spoken", "API"),
     "vertex_gemini-3.5-flash-std": ("Gemini 3.5 Flash, asked for standard Finnish", "API"),
     "google_chirp-3": ("Google Chirp 3", "API"),
@@ -229,6 +235,7 @@ DIALECT_SHORT = {  # arm -> (label, group); arms missing from scores.json are le
     "nemo_rasmus-canary-fi-v2-kenlm": ("RASMUS Finnish Canary v2 + KenLM", "open"),
     "nemo_rasmus-canary-fi-v2": ("RASMUS Finnish Canary v2", "open"),
     "hf_whisper-large-finnish-v3": ("Finnish-NLP whisper-large-finnish-v3", "open"),
+    "hf_rumble-2-flash": ("Reson8 Rumble-2-Flash", "open"),
     "qwen_qwen3-asr-1.7b": ("Qwen3-ASR 1.7B", "open"),
 }
 
@@ -263,7 +270,7 @@ def dialect_ranking() -> str:
         body.append(text(24, bottom + 40, "Google Chirp 3 repeated “se on” 1 262 times in one 50-word segment; without that segment it scores 35.0 %.", 12.5, 400, MUTED))
         bottom += 26
     best_other = min(r for r in rows if r[2] != "ours")
-    alt = f"Dialect test word error rate: our model {rows[0][0]:.1f} %, the best other model {best_other[1]} {best_other[0]:.1f} %"
+    alt = f"Dialect test word error rate: our model {min(r[0] for r in rows if r[2] == 'ours'):.1f} %, the best other model {best_other[1]} {best_other[0]:.1f} %"
     return svg(W, bottom + 30, alt, body)
 
 
@@ -581,7 +588,7 @@ def judges() -> str:
 
 MAKER = {  # arm id prefix -> logo file in docs/img/logos (or a Lucide icon); first match wins
     "vertex_gemini": "gemini", "vertex_": "google", "google_": "google", "elevenlabs_": "elevenlabs", "openai_": "openai",
-    "azure_": "openai",
+    "azure_mai": "microsoft", "azure_": "openai", "hf_rumble": "hugging-face",
     "hf_whisper-large-v3": "openai", "hf_whisper-large-finnish-v3": "hugging-face", "hh_whisperx": "hugging-face",
     "hf_orukeet": "hugging-face", "hf_wav2vec2": "hugging-face", "nemo_rasmus": "hugging-face",
     "nemo_canary": "nvidia", "hf_parakeet": "nvidia", "vllm_nemotron": "nvidia", "qwen_": "qwen", "ft_": "",
@@ -781,12 +788,14 @@ def leaderboard() -> str:
     def arms(bench: str) -> dict:
         path = PROJECT_ROOT / "results" / "benchmarks" / bench / "scores.json"
         return {a["arm_id"]: a for a in json.loads(path.read_text(encoding="utf-8"))["arms"]}
-    skn = {a: r["WER"] for a, r in arms("skn_fi").items()}
+    skn = {a: r["WER"] for a, r in arms("skn_fi").items() if a not in LEADERBOARD_SKIP}
     left = sorted((skn[a], lab, grp, a) for a, (lab, grp) in DIALECT_SHORT.items() if a in skn and (grp != "ours" or a in LEADERBOARD_OURS))
     fl, vp = arms("fleurs_fi"), arms("voxpopuli_fi")
     std = []
     for a, (lab, grp) in DIALECT_SHORT.items():  # pooled: all errors over all reference words of both sets
-        if a in fl and a in vp and a != "ft_whisper-large-v3-fi-skn-punct-ts":
+        if grp == "ours" and a not in LEADERBOARD_OURS:
+            continue
+        if a in fl and a in vp and a != "ft_whisper-large-v3-fi-skn-punct-ts" and a not in LEADERBOARD_SKIP:
             err = sum(t[a]["WER"] * t[a]["ref_words"] for t in (fl, vp))
             std.append((err / (fl[a]["ref_words"] + vp[a]["ref_words"]), lab, grp, a))
     std.sort()
@@ -797,6 +806,7 @@ def leaderboard() -> str:
     W, PW, ROW, TOP = 1000, 466, 34, 118
     short = {"nemo_rasmus-canary-fi-v2-kenlm": "RASMUS Canary v2 + KenLM", "nemo_rasmus-canary-fi-v2": "RASMUS Canary v2",
              "ft_whisper-large-v3-fi-parl-chunks": "Ours, main model", "vertex_gemini-3.5-flash-std": "Gemini 3.5 Flash, std Finnish", "vertex_gemini-3.5-flash": "Gemini 3.5 Flash, as spoken",
+             "vertex_gemini-4-hydrogen-std": "Gemini 4 Hydrogen, std Finnish",
              "hf_whisper-large-v3-chunks": "Whisper large-v3, in pieces"}
     colors = {"API": API, "open": OPEN, "ours": OURS}
     body = [text(24, 36, "Results at a glance", 19, 700)]
@@ -905,9 +915,8 @@ def dental_webinars() -> str:
 ACROSS = [  # arm per dataset, label, colour, logo
     ({"*": "hf_whisper-large-v3"}, "Whisper large-v3 (OpenAI, open)", BASE, "openai"),
     ({"*": "ft_whisper-large-v3-fi-parl"}, "Ours, main model", OURS, ""),
-    ({"*": "azure_gpt-4o-transcribe"}, "OpenAI gpt-4o-transcribe (API)", "#6b7280", "openai"),
-    ({"*": "vertex_gemini-3.5-flash", "skn_fi": "vertex_gemini-3.5-flash-std", "lamurre_fi": "vertex_gemini-3.5-flash-std"},
-     "Gemini 3.5 Flash (API)", LLM, "gemini"),
+    ({"*": "openai_gpt-transcribe"}, "OpenAI gpt-transcribe (API)", "#6b7280", "openai"),
+    ({"*": "vertex_gemini-4-hydrogen-std"}, "Gemini 4 Hydrogen (API)", LLM, "gemini"),
 ]
 ACROSS_SETS = [
     ("skn_fi", "Dialect interviews", "SKN, 600 segments"),
@@ -921,7 +930,7 @@ def across_sets() -> str:
     wer = {b: bench_wer(b) for b, _, _ in ACROSS_SETS}
     W = 1000
     body = [text(24, 36, "Four models, three kinds of Finnish speech", 19, 700)]
-    body.append(text(24, 60, "Word error rate %, lower is better. Gemini on the dialect set was asked for standard Finnish word forms.", 14, 400, MUTED))
+    body.append(text(24, 60, "Word error rate %, lower is better. Gemini was asked for standard Finnish word forms.", 14, 400, MUTED))
     GW, gap, gy, gh = 310, 15, 84, 270
     vmax = 45.0
     for gi, (bench, title, sub) in enumerate(ACROSS_SETS):
@@ -954,7 +963,7 @@ def across_sets() -> str:
         body.append(text(lx, ly, label, 13, 700 if color == OURS else 400, INK))
         lx += 26 + 7.0 * len(label)
     body.append(text(24, ly + 26, "The dialect test's municipalities were kept out of our training; the API services' training data is unknown.", 12.5, 400, MUTED))
-    return svg(W, ly + 40, "Whisper large-v3, our model, gpt-4o-transcribe and Gemini 3.5 Flash on three test sets", body)
+    return svg(W, ly + 40, "Whisper large-v3, our model, gpt-transcribe and Gemini 4 Hydrogen on three test sets", body)
 
 
 def all_sets() -> str:
@@ -1001,7 +1010,7 @@ def all_sets() -> str:
         body.append(text(lx + 20, y, name, 13, 400, INK))
         lx += 34 + 7.2 * len(name)
     body.append(text(24, y + 24, "Our model and the Finnish-NLP and RASMUS fine-tunes were trained on FLEURS and VoxPopuli training data; Nemotron's card lists both too.", 12, 400, MUTED))
-    body.append(text(24, y + 42, "Gemini as spoken here; asked for standard Finnish it gets 34.7 % on SKN.", 12, 400, MUTED))
+    body.append(text(24, y + 42, "Asked for standard Finnish, Gemini 3.5 Flash gets 34.7 % on SKN; it was not run on the other two sets with that prompt.", 12, 400, MUTED))
     return svg(W, y + 56, "Word error rate of every model on SKN dialects, FLEURS and VoxPopuli", body)
 
 

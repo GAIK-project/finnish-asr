@@ -1,0 +1,21 @@
+{
+  "arm_id": "openai_gpt-transcribe",
+  "model": "gpt-transcribe",
+  "provider": "openai",
+  "params": {
+    "extra_body": {
+      "languages": [
+        "fi"
+      ]
+    }
+  },
+  "benchmark": "VoxPopuli Finnish test, European Parliament speech",
+  "utterances": 478,
+  "failed_this_run": 0,
+  "workers": 4,
+  "transcribe_s": 151.9,
+  "usage": {
+    "seconds": 4997.0
+  },
+  "gpu": null
+}

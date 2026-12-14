@@ -8,7 +8,8 @@ the clip runs' models and settings (gaik-evals run_asr.py, scripts/run_api_asr.p
     dental10_fi   ten 180 s dental-webinar clips (HY's QAD-1 set A, Ajokortti among them) with HY's Finnish
                   references, from data/dental10/ (gitignored: <name>.mp3 + <name>.txt)
     fleurs_fi, voxpopuli_fi, lamurre_fi
-                  the audio the open models were run on, fetched from LUMI into data/<bench>/ (gitignored);
+                  the audio the open models were run on, from run_benchmark.py --download (FLEURS, VoxPopuli)
+                  or from LUMI into data/<bench>/ (gitignored);
                   ids and references come from results/benchmarks/<bench>/hf_whisper-large-v3.jsonl
     parl_fi, parl_terms_fi
                   Finnish parliament audio under data/<bench>/test/; ids and references use the same
@@ -21,11 +22,19 @@ Arms:
     vertex_gemini-3.5-flash-std    the same, with a prompt that asks for standard Finnish word forms,
                                    which is what the SKN reference has (an extra arm, labelled as such)
     vertex_gemini-3.1-pro          Gemini 3.1 Pro (preview), the clip's prompt, thinking_level low
+    vertex_gemini-4-hydrogen       Gemini 4 Hydrogen, the same two prompts and settings as 3.5 Flash
+    vertex_gemini-4-hydrogen-std
+    vertex_gemini-transcribe-1     Google's speech-to-text model Gemini Transcribe 1 on Vertex AI, location eu (or
+                                   FIASR_GEMINI_TRANSCRIBE_LOCATION=us), language_codes ["fi-FI"], no prompt
+                                   (it takes none), verbatim mode (default)
     openai_gpt-transcribe          OpenAI gpt-transcribe, languages ["fi"]
+    azure_mai-transcribe-2.5       Microsoft MAI-Transcribe-2.5 on the same Azure resource (Speech fast
+                                   transcription API), locales ["fi"], verbatim style (default)
     openai_gpt-4o-mini-transcribe  OpenAI gpt-4o-mini-transcribe-2025-12-15, language "fi"
     azure_gpt-4o-transcribe        OpenAI gpt-4o-transcribe through GAIK's Azure OpenAI resource, language "fi"
     azure_whisper                  OpenAI Whisper (whisper-1) through the same Azure resource, language "fi"
     elevenlabs_scribe-v2           ElevenLabs Scribe v2, language_code "fin", no diarization
+    elevenlabs_scribe-v3           ElevenLabs Scribe v3, the same parameters
     google_chirp-3                 Google Cloud Speech-to-Text v2, chirp_3, fi-FI, location eu; items over
                                    55 s go in 15-25 s pieces cut at the quietest point, as for the clip
 
@@ -86,6 +95,8 @@ GEMINI_PROMPT_STD = (
     "standard Finnish form, in the order spoken. Do not translate, summarise, leave out or add words. Output "
     "only the transcript as plain text, without timestamps or speaker labels."
 )
+# Gemini Transcribe 1 is served in the eu and us multi-regions only; eu ran out of capacity (429) during our run
+TRANSCRIBE_LOCATION = os.environ.get("FIASR_GEMINI_TRANSCRIBE_LOCATION", "eu")
 VERTEX_ENV = ("GOOGLE_VERTEXAI_PROJECT", "GOOGLE_APPLICATION_CREDENTIALS")
 AZURE_ENV = ("AZURE_API_KEY", "AZURE_ENDPOINT", "AZURE_API_VERSION")
 _local = threading.local()
@@ -125,8 +136,10 @@ def load_items(bench: str, limit: int | None) -> list[dict]:
         for line in ref_file.read_text(encoding="utf-8").splitlines()[:limit]:
             row = json.loads(line)
             wav = audio_root / row["id"]
+            if not wav.exists() and (audio_root / "test" / row["id"]).exists():
+                wav = audio_root / "test" / row["id"]  # where run_benchmark.py --download puts it
             if not wav.exists():
-                raise SystemExit(f"missing {wav}: fetch the {bench} audio from LUMI first")
+                raise SystemExit(f"missing {wav}: fetch the {bench} audio first (run_benchmark.py --download or LUMI)")
             items.append({"id": row["id"], "ref": row["ref"], "wav": wav.read_bytes(), "mime": "audio/wav"})
     return items[:limit]
 
@@ -168,18 +181,69 @@ def gemini(prompt: str, model: str = "gemini-3.5-flash"):
                 project=os.environ["GOOGLE_VERTEXAI_PROJECT"],
                 location=os.environ.get("GOOGLE_VERTEXAI_LOCATION", "global"),
             )
-        resp = _local.genai.models.generate_content(
-            model=model,
-            contents=[prompt, types.Part.from_bytes(data=item["wav"], mime_type=item["mime"])],
-            config=types.GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="low")),
-        )
-        reason = resp.candidates[0].finish_reason.name if resp.candidates and resp.candidates[0].finish_reason else None
-        if reason != "STOP" or not (resp.text or "").strip():
-            raise RuntimeError(f"finish_reason {reason}, {len(resp.text or '')} chars")
+        for _ in range(2):  # an empty answer is asked once more, then taken as the model's answer (no speech heard)
+            resp = _local.genai.models.generate_content(
+                model=model,
+                contents=[prompt, types.Part.from_bytes(data=item["wav"], mime_type=item["mime"])],
+                config=types.GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="low")),
+            )
+            cand = resp.candidates[0] if resp.candidates else None
+            reason = cand.finish_reason.name if cand and cand.finish_reason else None
+            if reason != "STOP":
+                raise RuntimeError(f"finish_reason {reason}, {len(resp.text or '')} chars")
+            if (resp.text or "").strip():
+                break
         usage = resp.usage_metadata.model_dump(exclude_none=True) if resp.usage_metadata else {}
-        return resp.text.strip(), usage
+        return (resp.text or "").strip(), usage
 
     return run
+
+
+def gemini_transcribe(item: dict) -> tuple[str, dict]:
+    from google import genai
+    from google.genai import types
+
+    if not hasattr(_local, "gemini_transcribe"):
+        _local.gemini_transcribe = genai.Client(
+            vertexai=True,
+            project=os.environ["GOOGLE_VERTEXAI_PROJECT"],
+            location=TRANSCRIBE_LOCATION,
+            http_options=types.HttpOptions(timeout=180_000),
+        )
+    resp = _local.gemini_transcribe.models.generate_content(
+        model="gemini-transcribe-1",
+        contents=[types.Part.from_bytes(data=item["wav"], mime_type=item["mime"])],
+        config={"audio_transcription_config": {"language_codes": ["fi-FI"]}},
+    )
+    cand = resp.candidates[0] if resp.candidates else None
+    reason = cand.finish_reason.name if cand and cand.finish_reason else None
+    if reason != "STOP":
+        raise RuntimeError(f"finish_reason {reason}")
+    # one part per turn; resp.text would join them without a space
+    parts = [p.text.strip() for p in (cand.content.parts if cand.content else None) or [] if p.text]
+    usage = resp.usage_metadata.model_dump(exclude_none=True) if resp.usage_metadata else {}
+    return " ".join(p for p in parts if p), usage
+
+
+def mai_transcribe(item: dict) -> tuple[str, dict]:
+    import requests
+
+    resource = os.environ["AZURE_ENDPOINT"].split("//", 1)[1].split(".", 1)[0]
+    definition = {"locales": ["fi"], "enhancedMode": {"enabled": True, "model": "MAI-Transcribe-2.5"}}
+    resp = requests.post(
+        f"https://{resource}.cognitiveservices.azure.com/speechtotext/transcriptions:transcribe",
+        params={"api-version": "2025-10-15"},
+        headers={"Ocp-Apim-Subscription-Key": os.environ["AZURE_API_KEY"]},
+        files={
+            "audio": (item["id"], item["wav"], item["mime"]),
+            "definition": (None, json.dumps(definition), "application/json"),
+        },
+        timeout=180,
+    )
+    resp.raise_for_status()
+    body = resp.json()
+    text = " ".join(p.get("text", "").strip() for p in body.get("combinedPhrases") or [])
+    return " ".join(text.split()), {"audio_duration_secs": (body.get("durationMilliseconds") or 0) / 1000}
 
 
 def openai_arm(model: str, azure: bool = False, **params):
@@ -211,19 +275,22 @@ def openai_arm(model: str, azure: bool = False, **params):
     return run
 
 
-def elevenlabs(item: dict) -> tuple[str, dict]:
-    import requests
+def elevenlabs(model: str):
+    def run(item: dict) -> tuple[str, dict]:
+        import requests
 
-    resp = requests.post(
-        "https://api.elevenlabs.io/v1/speech-to-text",
-        headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]},
-        data={"model_id": "scribe_v2", "language_code": "fin", "tag_audio_events": "false", "diarize": "false"},
-        files={"file": (item["id"], item["wav"], item["mime"])},
-        timeout=300,
-    )
-    resp.raise_for_status()
-    body = resp.json()
-    return (body.get("text") or "").strip(), {"audio_duration_secs": body.get("audio_duration_secs")}
+        resp = requests.post(
+            "https://api.elevenlabs.io/v1/speech-to-text",
+            headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]},
+            data={"model_id": model, "language_code": "fin", "tag_audio_events": "false", "diarize": "false"},
+            files={"file": (item["id"], item["wav"], item["mime"])},
+            timeout=300,
+        )
+        resp.raise_for_status()
+        body = resp.json()
+        return (body.get("text") or "").strip(), {"audio_duration_secs": body.get("audio_duration_secs")}
+
+    return run
 
 
 def chirp(item: dict) -> tuple[str, dict]:
@@ -273,6 +340,18 @@ ARMS = {
         "gemini-3.1-pro-preview", "google-vertex", VERTEX_ENV, gemini(GEMINI_PROMPT, "gemini-3.1-pro-preview"),
         {"thinking_level": "low", "prompt": GEMINI_PROMPT},
     ),
+    "vertex_gemini-4-hydrogen": (
+        "gemini-4-hydrogen", "google-vertex", VERTEX_ENV, gemini(GEMINI_PROMPT, "gemini-4-hydrogen"),
+        {"thinking_level": "low", "prompt": GEMINI_PROMPT},
+    ),
+    "vertex_gemini-4-hydrogen-std": (
+        "gemini-4-hydrogen", "google-vertex", VERTEX_ENV, gemini(GEMINI_PROMPT_STD, "gemini-4-hydrogen"),
+        {"thinking_level": "low", "prompt": GEMINI_PROMPT_STD},
+    ),
+    "vertex_gemini-transcribe-1": (
+        "gemini-transcribe-1", "google-vertex", VERTEX_ENV, gemini_transcribe,
+        {"language_codes": ["fi-FI"], "location": TRANSCRIBE_LOCATION, "mode": "default (verbatim)"},
+    ),
     "openai_gpt-transcribe": (
         "gpt-transcribe", "openai", ("OPENAI_API_KEY",), openai_arm("gpt-transcribe", extra_body={"languages": ["fi"]}),
         {"extra_body": {"languages": ["fi"]}},
@@ -285,12 +364,20 @@ ARMS = {
         "gpt-4o-transcribe", "azure-openai", AZURE_ENV, openai_arm("gpt-4o-transcribe", azure=True, language="fi"),
         {"language": "fi", "deployment": "gpt-4o-transcribe"},
     ),
+    "azure_mai-transcribe-2.5": (
+        "MAI-Transcribe-2.5", "azure-speech", AZURE_ENV[:2], mai_transcribe,
+        {"locales": ["fi"], "transcribe_style": "default (verbatim)", "api_version": "2025-10-15"},
+    ),
     "azure_whisper": (
         "whisper", "azure-openai", AZURE_ENV, openai_arm("whisper", azure=True, language="fi"),
         {"language": "fi", "deployment": "whisper"},
     ),
     "elevenlabs_scribe-v2": (
-        "scribe_v2", "elevenlabs", ("ELEVENLABS_API_KEY",), elevenlabs,
+        "scribe_v2", "elevenlabs", ("ELEVENLABS_API_KEY",), elevenlabs("scribe_v2"),
+        {"language_code": "fin", "diarize": False, "tag_audio_events": False},
+    ),
+    "elevenlabs_scribe-v3": (
+        "scribe_v3", "elevenlabs", ("ELEVENLABS_API_KEY",), elevenlabs("scribe_v3"),
         {"language_code": "fin", "diarize": False, "tag_audio_events": False},
     ),
     "google_chirp-3": (

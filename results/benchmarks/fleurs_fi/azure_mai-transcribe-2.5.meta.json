@@ -1,0 +1,21 @@
+{
+  "arm_id": "azure_mai-transcribe-2.5",
+  "model": "MAI-Transcribe-2.5",
+  "provider": "azure-speech",
+  "params": {
+    "locales": [
+      "fi"
+    ],
+    "transcribe_style": "default (verbatim)",
+    "api_version": "2025-10-15"
+  },
+  "benchmark": "FLEURS Finnish test, read Wikipedia sentences",
+  "utterances": 918,
+  "failed_this_run": 0,
+  "workers": 4,
+  "transcribe_s": 445.0,
+  "usage": {
+    "audio_duration_secs": 11894.336000000005
+  },
+  "gpu": null
+}

@@ -6,7 +6,8 @@
                    speeches: prepared but real speech, formal Finnish.
     skn_fi         Suomen kielen näytteitä, 10 municipalities held out of training, 600 dialect
                    segments of 2-25 s; reference = SKN's normalised standard-Finnish text.
-                   Made by prepare_skn.py; --download does not fetch it.
+                   --download takes it from the published dataset (GAIK-project/skn-finnish-dialects-asr);
+                   on LUMI prepare_skn.py makes the same files from the corpus.
     lamurre_fi     LA-murre (Finnish Dialect Syntax Archive), 10 localities outside SKN, test only;
                    reference = coarse dialect transcript. Made by prepare_lamurre.py.
 FLEURS and VoxPopuli are sets that model cards report, so these numbers can be put next to published
@@ -21,6 +22,11 @@ goes, so a job that hits its time limit resumes where it stopped.
     python run_benchmark.py --env hf                # GPU node
     python run_benchmark.py --env hf --limit 50     # a quick sample
     python run_benchmark.py --env hf --bench voxpopuli_fi
+
+Your own model, or any other speech-to-text model on Hugging Face that transformers' pipeline runs:
+
+    python run_benchmark.py --model <HF id or folder> --download          # its weights and the three test sets
+    python run_benchmark.py --model <HF id or folder> --bench skn_fi      # prints WER and CER when jiwer is installed
 
 --region none|correct|wrong decodes a Whisper arm with the segment's dialect region as its previous-text
 prompt (dialect_regions.py; for models trained with finetune_whisper.py --region-prompt): correct gives
@@ -81,6 +87,8 @@ ARMS: dict[str, tuple[str, str, str]] = {
     "hf_wav2vec2-xlsr-1b-finnish-lm-v2": ("hf", "Finnish-NLP/wav2vec2-xlsr-1b-finnish-lm-v2", "pipeline"),
     "hf_parakeet-tdt-0.6b-v3": ("hf", "nvidia/parakeet-tdt-0.6b-v3", "pipeline"),
     "hf_orukeet": ("hf", "oruk/orukeet", "pipeline"),
+    # transformers' own Qwen3-ASR classes; needs a newer transformers than lumi/setup.sh pins (measured with 5.27.1)
+    "hf_rumble-2-flash": ("rumble", "Reson8/Rumble-2-Flash", "qwen3_asr_native"),
     "qwen_qwen3-asr-1.7b": ("qwen", "Qwen/Qwen3-ASR-1.7B", "qwen"),
     "nemo_canary-1b-v2": ("nemo", "nvidia/canary-1b-v2", "canary"),
     "nemo_rasmus-canary-fi-v2": ("nemo", f"{RASMUS}:models/canary-finnish-v2.nemo", "canary"),
@@ -90,6 +98,8 @@ ARMS: dict[str, tuple[str, str, str]] = {
 for _d in sorted(MODELS.glob("*/config.json")):
     ARMS.setdefault(f"ft_{_d.parent.name}", ("hf", str(_d.parent), "whisper"))
 
+SKN_DATASET, SKN_REVISION = "GAIK-project/skn-finnish-dialects-asr", "ee98f5e16dcb0986a5514b787bee100962be3bf6"
+REVISIONS = {"Reson8/Rumble-2-Flash": "95bd5f9133a2398e5e48a98c089fe48e122bde97"}
 WHISPER_FILES = ["*.json", "*.txt", "model.safetensors"]
 EXTRA_DOWNLOADS = {"openai/whisper-large-v3": WHISPER_FILES, "Finnish-NLP/whisper-large-finnish-v3": WHISPER_FILES}
 
@@ -122,7 +132,22 @@ def download_data() -> None:
     (d / "test.jsonl").write_text(
         "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8", newline="\n"
     )
-    for bench in ("fleurs_fi", "voxpopuli_fi"):
+
+    d = DATA_ROOT / "skn_fi"
+    if not (d / "test.jsonl").exists():  # prepare_skn.py's own files are left alone
+        (d / "test").mkdir(parents=True, exist_ok=True)
+        src = hf_hub_download(
+            SKN_DATASET, "data/test-00000-of-00001.parquet", repo_type="dataset", revision=SKN_REVISION
+        )
+        rows = []
+        for row in pq.read_table(src, columns=["id", "audio", "text_normalized"]).to_pylist():
+            name = row["id"] + ".wav"
+            (d / "test" / name).write_bytes(row["audio"]["bytes"])
+            rows.append({"id": name, "ref": row["text_normalized"]})
+        (d / "test.jsonl").write_text(
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8", newline="\n"
+        )
+    for bench in ("skn_fi", "fleurs_fi", "voxpopuli_fi"):
         print(f"{bench}: {len(load_items(bench))} utterances in {DATA_ROOT / bench}")
 
 
@@ -143,6 +168,33 @@ def load_items(bench: str) -> list[dict]:
                     item["terms"] = [t["word"] for t in row["terms"]]
                 items.append(item)
     return items
+
+
+def print_scores(path: Path) -> None:
+    """WER and CER of one output file, with score_benchmark.py's normalisation; the GPU environments have no jiwer."""
+    try:
+        import jiwer
+
+        from score_benchmark import transform
+    except ImportError:
+        print("no jiwer here: score with scripts/score_benchmark.py", flush=True)
+        return
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    refs = [r["ref"] for r in rows]
+    hyps = [r["hyp"] if transform(False)(r["hyp"])[0] else "-" for r in rows]
+    wer = jiwer.process_words(refs, hyps, transform(False), transform(False)).wer * 100
+    cer = jiwer.process_characters(refs, hyps, transform(True), transform(True)).cer * 100
+    print(f"[wer ] {path.stem} on {path.parent.name}: WER {wer:.1f} %, CER {cer:.1f} %, {len(rows)} utterances")
+
+
+def own_arm(model: str) -> str:
+    """Register --model as an arm: own_<name>, decoded as Whisper when its config says so."""
+    from transformers import AutoConfig
+
+    whisper = AutoConfig.from_pretrained(model).model_type == "whisper"
+    arm_id = "own_" + "".join(c if c.isalnum() or c in ".-" else "-" for c in Path(model).name)
+    ARMS[arm_id] = ("hf", model, "whisper" if whisper else "pipeline")
+    return arm_id
 
 
 def read_audio(path: str):
@@ -173,6 +225,25 @@ def make_transcriber(arm_id: str):
         def run(paths: list[str]) -> list[str]:
             inputs = [{"raw": read_audio(p), "sampling_rate": SR} for p in paths]
             return [r["text"].strip() for r in asr(inputs, batch_size=len(inputs), **gen)]
+
+        return run
+    if recipe == "qwen3_asr_native":
+        import torch
+        from transformers import AutoModelForMultimodalLM, AutoProcessor
+
+        rev = REVISIONS[model]
+        proc = AutoProcessor.from_pretrained(model, revision=rev)
+        dtype = torch.bfloat16 if dev == "cuda" else torch.float32
+        m = AutoModelForMultimodalLM.from_pretrained(model, revision=rev, dtype=dtype).to(dev).eval()
+
+        def run(paths: list[str]) -> list[str]:
+            inputs = proc.apply_transcription_request(
+                audio=[read_audio(p) for p in paths], language=["Finnish"] * len(paths)
+            ).to(m.device, dtype=m.dtype)
+            with torch.no_grad():
+                out = m.generate(**inputs, max_new_tokens=512, do_sample=False)
+            texts = proc.decode(out[:, inputs["input_ids"].shape[-1] :], return_format="transcription_only")
+            return [t.strip() for t in texts]
 
         return run
     if recipe == "qwen":
@@ -246,7 +317,7 @@ def make_prompted_transcriber(arm_id: str):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--env", choices=["hf", "qwen", "nemo"])
+    parser.add_argument("--env", choices=["hf", "qwen", "nemo", "rumble"])
     parser.add_argument("--arm", action="append")
     parser.add_argument("--bench", choices=list(BENCHES), default="fleurs_fi")
     parser.add_argument("--limit", type=int, help="Only the first N utterances.")
@@ -255,7 +326,10 @@ def main() -> int:
     parser.add_argument("--region", choices=["none", "correct", "wrong"], help="Whisper arms: the region prompt.")
     parser.add_argument("--glossary", choices=["none", "tags"], help="Whisper arms: a glossary prompt (glossary.py).")
     parser.add_argument("--download", action="store_true", help="Fetch the test set and missing weights, then exit.")
+    parser.add_argument("--model", help="Your own model: a Hugging Face id or a local folder.")
     args = parser.parse_args()
+    if args.model:
+        args.arm = [*(args.arm or []), own_arm(args.model)]
 
     selected = [a for a in ARMS if (not args.arm or a in args.arm) and (not args.env or ARMS[a][0] == args.env)]
     if not args.list:  # a fine-tuned arm exists only once its model directory does
@@ -272,6 +346,13 @@ def main() -> int:
             if any(ARMS[a][1] == repo for a in selected):
                 print(f"downloading {repo} ...", flush=True)
                 snapshot_download(repo, allow_patterns=patterns)
+        if args.model and not Path(args.model).exists():
+            from huggingface_hub import list_repo_files
+
+            skip = ["*.msgpack", "*.h5", "*.onnx*", "*.gguf", "*.tflite"]
+            if any(f.endswith(".safetensors") for f in list_repo_files(args.model)):
+                skip += ["*.bin", "*.pt", "*.pth"]
+            snapshot_download(args.model, ignore_patterns=skip)
         print("done")
         return 0
 
@@ -361,6 +442,7 @@ def main() -> int:
                 json.dumps(meta, indent=2) + "\n", encoding="utf-8", newline="\n"
             )
             print(f"[ ok ] {out_id}: {meta['transcribe_s']} s for {len(todo)} utterances", flush=True)
+            print_scores(out)
         except Exception as exc:  # noqa: BLE001 - one model failing must not stop the others
             failures += 1
             print(f"[FAIL] {out_id}: {type(exc).__name__}: {str(exc)[:500]}", flush=True)

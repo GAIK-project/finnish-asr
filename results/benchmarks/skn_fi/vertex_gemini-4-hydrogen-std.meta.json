@@ -1,0 +1,23 @@
+{
+  "arm_id": "vertex_gemini-4-hydrogen-std",
+  "model": "gemini-4-hydrogen",
+  "provider": "google-vertex",
+  "params": {
+    "thinking_level": "low",
+    "prompt": "Transcribe this Finnish speech in Finnish. The speaker may talk in a dialect: write every word in its standard Finnish form, in the order spoken. Do not translate, summarise, leave out or add words. Output only the transcript as plain text, without timestamps or speaker labels."
+  },
+  "benchmark": "SKN dialect test, 10 held-out municipalities, human standard-Finnish reference",
+  "dataset": "GAIK-project/skn-finnish-dialects-asr",
+  "revision": "ee98f5e16dcb0986a5514b787bee100962be3bf6",
+  "utterances": 600,
+  "failed_this_run": 0,
+  "workers": 8,
+  "transcribe_s": 962.3,
+  "usage": {
+    "candidates_token_count": 38411,
+    "prompt_token_count": 292384,
+    "thoughts_token_count": 382258,
+    "total_token_count": 713053
+  },
+  "gpu": null
+}

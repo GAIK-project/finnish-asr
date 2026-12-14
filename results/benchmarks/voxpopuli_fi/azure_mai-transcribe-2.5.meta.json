@@ -1,0 +1,21 @@
+{
+  "arm_id": "azure_mai-transcribe-2.5",
+  "model": "MAI-Transcribe-2.5",
+  "provider": "azure-speech",
+  "params": {
+    "locales": [
+      "fi"
+    ],
+    "transcribe_style": "default (verbatim)",
+    "api_version": "2025-10-15"
+  },
+  "benchmark": "VoxPopuli Finnish test, European Parliament speech",
+  "utterances": 478,
+  "failed_this_run": 0,
+  "workers": 4,
+  "transcribe_s": 134.5,
+  "usage": {
+    "audio_duration_secs": 4755.103000000005
+  },
+  "gpu": null
+}

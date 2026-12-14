@@ -94,6 +94,16 @@ def test_existing_flat_audio_layout(loader, tmp_path, wav_bytes, bench):
     assert [item["id"] for item in loader(bench, None)] == [row["id"] for row in rows]
 
 
+@pytest.mark.parametrize("bench", ("fleurs_fi", "voxpopuli_fi"))
+def test_audio_from_run_benchmark_download(loader, tmp_path, wav_bytes, bench):
+    """run_benchmark.py --download puts the recordings in data/<bench>/test/."""
+    rows = make_inputs(tmp_path, bench, wav_bytes, audio_count=0)
+    (tmp_path / "data" / bench / "test").mkdir()
+    for row in rows:
+        (tmp_path / "data" / bench / "test" / row["id"]).write_bytes(wav_bytes)
+    assert [item["wav"] for item in loader(bench, None)] == [wav_bytes] * len(rows)
+
+
 @pytest.mark.parametrize("bench", (*PARLIAMENT, *FLAT))
 @pytest.mark.parametrize("limit", (0, 1, 2))
 def test_limit_does_not_read_later_audio(loader, tmp_path, wav_bytes, bench, limit):

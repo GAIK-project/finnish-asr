@@ -1,0 +1,21 @@
+{
+  "arm_id": "vertex_gemini-4-hydrogen-std",
+  "model": "gemini-4-hydrogen",
+  "provider": "google-vertex",
+  "params": {
+    "thinking_level": "low",
+    "prompt": "Transcribe this Finnish speech in Finnish. The speaker may talk in a dialect: write every word in its standard Finnish form, in the order spoken. Do not translate, summarise, leave out or add words. Output only the transcript as plain text, without timestamps or speaker labels."
+  },
+  "benchmark": "VoxPopuli Finnish test, European Parliament speech",
+  "utterances": 478,
+  "failed_this_run": 0,
+  "workers": 1,
+  "transcribe_s": 520.1,
+  "usage": {
+    "candidates_token_count": 21402,
+    "prompt_token_count": 170086,
+    "thoughts_token_count": 115639,
+    "total_token_count": 307127
+  },
+  "gpu": null
+}

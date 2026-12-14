@@ -6,7 +6,8 @@ collapsed. That is what the RASMUS model card and most Finnish model cards use, 
 numbers are comparable in kind; small differences in normalisation still move them.
 Seconds per utterance are GPU wall time in batches of 16, model loading excluded; for the API
 arms (run_api_benchmark.py) they are request wall time with 4 parallel workers, retries included;
-for Nemotron (vLLM on a GH200) wall time per utterance with 64 requests in flight.
+for Nemotron (vLLM on a GH200) wall time per utterance with 64 requests in flight; for Rumble-2-Flash
+time on a laptop's CPU.
 
 LA-murre's per-utterance files (lamurre_fi/*.jsonl) hold the corpus's texts, which its licence
 (CC BY-ND 4.0) does not let this repository share, so they are not committed: a benchmark without
@@ -75,6 +76,7 @@ LABELS = {
     "hf_wav2vec2-xlsr-1b-finnish-lm-v2": "Finnish-NLP wav2vec2 XLS-R 1B (no LM)",
     "hf_parakeet-tdt-0.6b-v3": "NVIDIA Parakeet TDT 0.6B v3",
     "hf_orukeet": "Orukeet (Parakeet v3 fine-tune)",
+    "hf_rumble-2-flash": "Reson8 Rumble-2-Flash",
     "qwen_qwen3-asr-1.7b": "Qwen3-ASR 1.7B",
     "nemo_canary-1b-v2": "NVIDIA Canary 1B v2",
     "vllm_nemotron-3.5-transcribe": "NVIDIA Nemotron 3.5 Transcribe",
@@ -83,6 +85,7 @@ LABELS = {
     "vertex_gemini-3.5-flash": "Gemini 3.5 Flash (API, asked to write as spoken)",
     "vertex_gemini-3.1-pro": "Gemini 3.1 Pro (API)",
     "azure_gpt-4o-transcribe": "OpenAI gpt-4o-transcribe (API, via Azure)",
+    "azure_mai-transcribe-2.5": "Microsoft MAI-Transcribe-2.5 (API)",
     "azure_whisper": "OpenAI Whisper (API, via Azure)",
     "hf_whisper-large-v3-chunks": "Whisper large-v3, in 15–25 s pieces",
     "ft_whisper-large-v3-fi-skn-punct-best-chunks": "**Ours: first model (v1.0), in 15–25 s pieces**",
@@ -92,10 +95,14 @@ LABELS = {
     "ft_whisper-large-v3-fi-skn-all": "**Ours: all-skn version**",
     "ft_whisper-large-v3-fi-skn-all-chunks": "**Ours: all-skn version, in pieces**",
     "vertex_gemini-3.5-flash-std": "Gemini 3.5 Flash (API, asked for standard Finnish)",
+    "vertex_gemini-4-hydrogen": "Gemini 4 Hydrogen (API, asked to write as spoken)",
+    "vertex_gemini-4-hydrogen-std": "Gemini 4 Hydrogen (API, asked for standard Finnish)",
+    "vertex_gemini-transcribe-1": "Google Gemini Transcribe 1 (API)",
     "google_chirp-3": "Google Chirp 3 (API)",
     "openai_gpt-transcribe": "OpenAI gpt-transcribe (API)",
     "openai_gpt-4o-mini-transcribe": "OpenAI gpt-4o-mini-transcribe (API)",
     "elevenlabs_scribe-v2": "ElevenLabs Scribe v2 (API)",
+    "elevenlabs_scribe-v3": "ElevenLabs Scribe v3 (API)",
 }
 
 
@@ -116,9 +123,12 @@ def score_rows(bench: str) -> list[dict]:
     """One row per arm from the benchmark's *.jsonl files, best WER first."""
     out_dir = RESULTS_DIR / "benchmarks" / bench
     rows = []
+    base = out_dir / "hf_whisper-large-v3.jsonl"  # every arm gets the same items: a shorter file is a run under way
+    items = len(base.read_text(encoding="utf-8").splitlines()) if base.exists() else 1
     for path in sorted(out_dir.glob("*.jsonl")):
         recs = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-        if not recs:  # a run that failed before its first item
+        if len(recs) < items:
+            print(f"[skip] {bench}/{path.stem}: {len(recs)} of {items} items so far", file=sys.stderr)
             continue
         refs = [r["ref"] for r in recs]
         hyps = [r["hyp"] if transform(False)(r["hyp"])[0] else "-" for r in recs]  # jiwer rejects an empty hypothesis
@@ -149,6 +159,27 @@ def score_rows(bench: str) -> list[dict]:
     return rows
 
 
+def adopted_rows(bench: str, fresh: list[dict]) -> list[dict]:
+    """Committed rows whose per-utterance file is not in the repository (scored and recounted elsewhere, as their
+    meta.json says). Rescoring the other arms must keep them."""
+    out_dir = RESULTS_DIR / "benchmarks" / bench
+    path, have = out_dir / "scores.json", {r["arm_id"] for r in fresh}
+    rows = []
+    for row in json.loads(path.read_text(encoding="utf-8"))["arms"] if path.exists() else []:
+        meta_path = out_dir / f"{row['arm_id']}.meta.json"
+        if row["arm_id"] in have or not meta_path.exists():
+            continue
+        if json.loads(meta_path.read_text(encoding="utf-8")).get("independent_WER_CER_recount_verified"):
+            rows.append(row)
+    return rows
+
+
+def all_rows(bench: str) -> list[dict]:
+    """The rows scored from the *.jsonl files and the adopted ones, best WER first; [] without any *.jsonl."""
+    fresh = score_rows(bench)
+    return sorted(fresh + adopted_rows(bench, fresh), key=lambda r: r["WER"]) if fresh else []
+
+
 def score_metadata(bench: str, rows: list[dict]) -> dict:
     out_dir = RESULTS_DIR / "benchmarks" / bench
     return build_run_metadata(
@@ -173,7 +204,7 @@ def write_scores(bench: str, rows: list[dict], meta: dict) -> None:
 def score(bench: str, write: bool = True) -> list[dict]:
     """Rescore a benchmark and write its scores.json; without *.jsonl, the committed scores.json rows."""
     out_dir = RESULTS_DIR / "benchmarks" / bench
-    rows = score_rows(bench)
+    rows = all_rows(bench)
     if not rows:
         committed = out_dir / "scores.json"
         return json.loads(committed.read_text(encoding="utf-8"))["arms"] if committed.exists() else []
@@ -200,7 +231,7 @@ def dental_table(de: dict) -> str:
 
 def main() -> int:
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
-    fresh = {b: score_rows(b) for b in BENCHES}
+    fresh = {b: all_rows(b) for b in BENCHES}
     metas = {b: score_metadata(b, rows) for b, rows in fresh.items() if rows}  # all before the first write
     for b, meta in metas.items():
         write_scores(b, fresh[b], meta)
