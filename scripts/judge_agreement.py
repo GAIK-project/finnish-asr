@@ -12,7 +12,10 @@ share, so they are not committed: to rerun this, rebuild the LA-murre test from 
 (judge_dialect.py). The committed agreement-r2.json is the result of that run. For each judge:
 
 - meaning-error points per 100 reference words per arm (critical 10, major 5, minor 1), the order
-  of the arms, and the sign test of the published model against base Whisper;
+  of the arms, and the sign test of the published model (v1.0, or the main model in a round without it)
+  against base Whisper;
+- every pair of arms on the same segments: the difference in points per 100 words with a 95 % interval
+  (bootstrap over segments, seed 0), how often each arm had fewer points, and the sign test;
 - against Claude, on the segments both judged: how often the two judges prefer the same arm in
   each pair of arms where both see a difference (pairwise agreement), and the rank correlation of
   their per-segment points for each arm (Spearman).
@@ -40,6 +43,7 @@ OUT_DIR = RESULTS_DIR / "judgements_dialect" / "lamurre_fi"
 POINTS = {"critical": 10, "major": 5, "minor": 1}
 REFERENCE = "claude-opus-5-5"
 BASE, PUBLISHED = "hf_whisper-large-v3", "ft_whisper-large-v3-fi-skn-punct-best"
+MAIN = "ft_whisper-large-v3-fi-parl"
 SAMPLED = {  # round -> judge -> its --per-locality
     "r2": {"aitta-gemma-4-31b-it": 20, "aitta-qwen3-6-27b": 20},
     "r4": {"aitta-gpt-oss-120b": 20},
@@ -94,16 +98,39 @@ def spearman(a: list[float], b: list[float]) -> float | None:
     return round(cov / math.sqrt(va * vb), 3) if va and vb else None
 
 
+def paired(rows: dict[str, dict], a: str, b: str, draws: int = 4000) -> dict:
+    """a minus b in points per 100 words, on the same segments."""
+    data = [(points(r, a) - points(r, b), r["ref_words"]) for _, r in sorted(rows.items())]
+    rng = random.Random(0)
+    means = []
+    for _ in range(draws):
+        pick = rng.choices(data, k=len(data))
+        means.append(sum(d for d, _ in pick) / sum(w for _, w in pick) * 100)
+    means.sort()
+    better, worse = sum(d < 0 for d, _ in data), sum(d > 0 for d, _ in data)
+    return {
+        "a": a,
+        "b": b,
+        "difference": round(sum(d for d, _ in data) / sum(w for _, w in data) * 100, 2),
+        "interval_95": [round(means[int(draws * 0.025)], 2), round(means[int(draws * 0.975) - 1], 2)],
+        "a_fewer_points": better,
+        "b_fewer_points": worse,
+        "sign_test_p": sign_test(better, worse),
+    }
+
+
 def judge_summary(rows: dict[str, dict], arms: list[str]) -> dict:
+    published = PUBLISHED if PUBLISHED in arms else MAIN
     words = sum(r["ref_words"] for r in rows.values())
     per_arm = {a: round(sum(points(r, a) for r in rows.values()) / words * 100, 2) for a in arms}
-    better = sum(1 for r in rows.values() if points(r, PUBLISHED) < points(r, BASE))
-    worse = sum(1 for r in rows.values() if points(r, PUBLISHED) > points(r, BASE))
+    better = sum(1 for r in rows.values() if points(r, published) < points(r, BASE))
+    worse = sum(1 for r in rows.values() if points(r, published) > points(r, BASE))
     return {
         "segments": len(rows),
         "points_per_100w": per_arm,
         "order_best_first": sorted(arms, key=per_arm.get),
         "published_vs_base": {"fewer_points": better, "more_points": worse, "sign_test_p": sign_test(better, worse)},
+        "pairs": [paired(rows, a, b) for a, b in itertools.combinations(sorted(arms, key=per_arm.get), 2)],
     }
 
 

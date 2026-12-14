@@ -1,0 +1,129 @@
+{
+  "generated_utc": "2026-12-14T19:46:07+00:00",
+  "round": "r7",
+  "reference_judge": "claude-opus-5-5",
+  "judges": {
+    "azure-gpt-6-2-sol": {
+      "segments": 200,
+      "points_per_100w": {
+        "hf_whisper-large-v3": 34.37,
+        "ft_whisper-large-v3-fi-parl": 18.81,
+        "vertex_gemini-4-hydrogen-std": 13.67
+      },
+      "order_best_first": [
+        "vertex_gemini-4-hydrogen-std",
+        "ft_whisper-large-v3-fi-parl",
+        "hf_whisper-large-v3"
+      ],
+      "published_vs_base": {
+        "fewer_points": 141,
+        "more_points": 32,
+        "sign_test_p": 1.5894089827339688e-17
+      },
+      "pairs": [
+        {
+          "a": "vertex_gemini-4-hydrogen-std",
+          "b": "ft_whisper-large-v3-fi-parl",
+          "difference": -5.14,
+          "interval_95": [
+            -7.66,
+            -2.62
+          ],
+          "a_fewer_points": 106,
+          "b_fewer_points": 53,
+          "sign_test_p": 3.1841960470453966e-05
+        },
+        {
+          "a": "vertex_gemini-4-hydrogen-std",
+          "b": "hf_whisper-large-v3",
+          "difference": -20.7,
+          "interval_95": [
+            -24.28,
+            -17.38
+          ],
+          "a_fewer_points": 151,
+          "b_fewer_points": 20,
+          "sign_test_p": 4.543652128505284e-26
+        },
+        {
+          "a": "ft_whisper-large-v3-fi-parl",
+          "b": "hf_whisper-large-v3",
+          "difference": -15.56,
+          "interval_95": [
+            -18.94,
+            -12.42
+          ],
+          "a_fewer_points": 141,
+          "b_fewer_points": 32,
+          "sign_test_p": 1.5894089827339688e-17
+        }
+      ],
+      "against_reference": {
+        "segments_both_judged": 199,
+        "pairwise_same_preference": 0.858,
+        "pairs_compared": 464,
+        "spearman_per_arm": {
+          "hf_whisper-large-v3": 0.706,
+          "ft_whisper-large-v3-fi-parl": 0.774,
+          "vertex_gemini-4-hydrogen-std": 0.732
+        }
+      }
+    },
+    "claude-opus-5-5": {
+      "segments": 582,
+      "points_per_100w": {
+        "hf_whisper-large-v3": 23.23,
+        "ft_whisper-large-v3-fi-parl": 13.42,
+        "vertex_gemini-4-hydrogen-std": 11.59
+      },
+      "order_best_first": [
+        "vertex_gemini-4-hydrogen-std",
+        "ft_whisper-large-v3-fi-parl",
+        "hf_whisper-large-v3"
+      ],
+      "published_vs_base": {
+        "fewer_points": 377,
+        "more_points": 112,
+        "sign_test_p": 1.4469796454257392e-34
+      },
+      "pairs": [
+        {
+          "a": "vertex_gemini-4-hydrogen-std",
+          "b": "ft_whisper-large-v3-fi-parl",
+          "difference": -1.83,
+          "interval_95": [
+            -3.34,
+            -0.31
+          ],
+          "a_fewer_points": 265,
+          "b_fewer_points": 190,
+          "sign_test_p": 0.0005084733257489105
+        },
+        {
+          "a": "vertex_gemini-4-hydrogen-std",
+          "b": "hf_whisper-large-v3",
+          "difference": -11.64,
+          "interval_95": [
+            -13.42,
+            -9.79
+          ],
+          "a_fewer_points": 411,
+          "b_fewer_points": 105,
+          "sign_test_p": 8.90124729000954e-44
+        },
+        {
+          "a": "ft_whisper-large-v3-fi-parl",
+          "b": "hf_whisper-large-v3",
+          "difference": -9.81,
+          "interval_95": [
+            -11.51,
+            -8.13
+          ],
+          "a_fewer_points": 377,
+          "b_fewer_points": 112,
+          "sign_test_p": 1.4469796454257392e-34
+        }
+      ]
+    }
+  }
+}

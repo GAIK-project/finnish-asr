@@ -443,8 +443,8 @@ What was tried next (15 Oct 2026):
    text is close to, not the same as, a person's normalisation.
 3. **The API services on the dialect test.** gpt-4o-transcribe (through GAIK's Azure) leaves out 46 %
    of the dialect test's words (62.5 % WER) and gets the most meaning-error points on LA-murre (34.2);
-   ElevenLabs Scribe v2 gets 44.9 % on SKN. (December 2026: Gemini 4 Hydrogen matches our model on SKN,
-   [details](../README.md#newer-models-december-2026).) Every service and model ran on FLEURS and VoxPopuli as
+   ElevenLabs Scribe v2 gets 44.9 % on SKN. (December 2026: Gemini 4 Hydrogen matches our model on SKN and makes
+   fewer meaning errors on LA-murre, [details](../README.md#newer-models-december-2026).) Every service and model ran on FLEURS and VoxPopuli as
    well ([table](../README.md#public-test-sets-skn-and-la-murre-dialects-fleurs-and-voxpopuli)).
 
 Settled on 20 Oct 2026: **a published model trained on LA-murre.** Asked whether a model trained on
@@ -528,9 +528,11 @@ speakers, standard spoken Finnish with many names).
   judged on meaning Gemini 3.5 Flash is first, a hint only, since their references were never checked
   ([Ten dental webinars](#ten-dental-webinars-references-not-checked)).
   A model trained on all of SKN is the `all-skn` branch ([next steps](../README.md#dialect-data-and-next-steps)).
-- 🆕 **14 Dec 2026: five newer models, and the first tie on dialects.** Gemini 4 Hydrogen, asked for standard
+- 🆕 **14 Dec 2026: five newer models, and the first that beats ours on dialects.** Gemini 4 Hydrogen, asked for standard
   Finnish, gets 19.0 % on SKN against the main model's 19.4 % (paired difference −0.4 points, 95 % interval −1.1 to +0.4),
-  and leads FLEURS. gpt-transcribe gets 41.4 %, MAI-Transcribe-2.5 46.7 %. The October finding that every service is at
+  a tie, but fewer meaning errors on LA-murre: 11.6 against 13.4 points per 100 words from Claude (difference −1.8,
+  −3.3 to −0.3) and 13.7 against 18.8 from GPT-6.2 Sol on 200 segments
+  ([round 7](../README.md#7-do-other-ai-judges-agree)). It also leads FLEURS. gpt-transcribe gets 41.4 %, MAI-Transcribe-2.5 46.7 %. The October finding that every service is at
   35–63 % on dialects holds for the October services only
   ([details and caveats](../README.md#newer-models-december-2026)).
 - 🤗 **Published 13 Oct 2026:** the model

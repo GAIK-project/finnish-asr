@@ -1,0 +1,43 @@
+{
+  "generated_utc": "2026-12-14T19:45:07+00:00",
+  "benchmark": "lamurre_fi",
+  "judge": "gpt-6.2-sol",
+  "prompt_version": "dialect-judge-v2",
+  "segments": 200,
+  "ref_words": 6150,
+  "usage": {
+    "input_tokens": 119737,
+    "output_tokens": 84568
+  },
+  "arms": {
+    "hf_whisper-large-v3": {
+      "critical": 13,
+      "major": 348,
+      "minor": 244,
+      "error_points_per_100w": 34.37,
+      "segments_without_errors": 18,
+      "segments_best_or_tied": 33
+    },
+    "ft_whisper-large-v3-fi-parl": {
+      "critical": 6,
+      "major": 189,
+      "minor": 152,
+      "error_points_per_100w": 18.81,
+      "segments_without_errors": 37,
+      "segments_best_or_tied": 88
+    },
+    "vertex_gemini-4-hydrogen-std": {
+      "critical": 5,
+      "major": 137,
+      "minor": 106,
+      "error_points_per_100w": 13.67,
+      "segments_without_errors": 66,
+      "segments_best_or_tied": 143
+    }
+  },
+  "arms_judged_together": [
+    "hf_whisper-large-v3",
+    "ft_whisper-large-v3-fi-parl",
+    "vertex_gemini-4-hydrogen-std"
+  ]
+}

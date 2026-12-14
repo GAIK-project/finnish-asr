@@ -1,0 +1,43 @@
+{
+  "generated_utc": "2026-12-14T19:29:54+00:00",
+  "benchmark": "lamurre_fi",
+  "judge": "claude-opus-5-5",
+  "prompt_version": "dialect-judge-v2",
+  "segments": 582,
+  "ref_words": 17616,
+  "usage": {
+    "input_tokens": 726964,
+    "output_tokens": 290989
+  },
+  "arms": {
+    "hf_whisper-large-v3": {
+      "critical": 59,
+      "major": 536,
+      "minor": 822,
+      "error_points_per_100w": 23.23,
+      "segments_without_errors": 53,
+      "segments_best_or_tied": 109
+    },
+    "ft_whisper-large-v3-fi-parl": {
+      "critical": 12,
+      "major": 324,
+      "minor": 624,
+      "error_points_per_100w": 13.42,
+      "segments_without_errors": 131,
+      "segments_best_or_tied": 287
+    },
+    "vertex_gemini-4-hydrogen-std": {
+      "critical": 23,
+      "major": 263,
+      "minor": 496,
+      "error_points_per_100w": 11.59,
+      "segments_without_errors": 172,
+      "segments_best_or_tied": 363
+    }
+  },
+  "arms_judged_together": [
+    "hf_whisper-large-v3",
+    "ft_whisper-large-v3-fi-parl",
+    "vertex_gemini-4-hydrogen-std"
+  ]
+}

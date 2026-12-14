@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-14T19:45:07+00:00",
+  "repo": "GAIK-project/finnish-asr",
+  "repo_commit": "ac3c0b8759167429f315f960b76e3f9c28c375a3",
+  "repo_dirty": true,
+  "app_under_test": "Finnish ASR model comparison (LA-murre dialect test, meaning judge)",
+  "runner_path": "scripts/judge_dialect.py",
+  "dataset_path": "results/benchmarks/lamurre_fi",
+  "dataset_git_object": "11980a6cf707d3272e934ca7a2bff9480d7214b5",
+  "model_or_deployment": [
+    "gpt-6.2-sol"
+  ],
+  "cli_args": [
+    "--per-locality",
+    "20",
+    "--round",
+    "r7",
+    "--arms",
+    "hf_whisper-large-v3,ft_whisper-large-v3-fi-parl,vertex_gemini-4-hydrogen-std",
+    "--provider",
+    "azure",
+    "--judge-model",
+    "gpt-6.2-sol",
+    "--workers",
+    "10"
+  ],
+  "env": {
+    "AZURE_API_KEY": "set",
+    "AZURE_ENDPOINT": "set"
+  },
+  "extra": {
+    "prompt_version": "dialect-judge-v2",
+    "prompt_sha256": "5d890e2f631d89059dd586db1750de357b081b0ad9f53bc7d9a9e305125cc139",
+    "segments": 200,
+    "round": "r7",
+    "provider": "azure"
+  }
+}

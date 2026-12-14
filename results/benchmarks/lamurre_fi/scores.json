@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-10-30T12:00:00+00:00",
+  "generated_utc": "2026-12-14T19:46:31+00:00",
   "benchmark": "LA-murre dialect test, 10 localities outside SKN, dialect reference",
   "arms": [
     {
@@ -46,6 +46,21 @@
       "seconds_per_utterance": 1.406,
       "model": "whisper-large-v3-fi-skn-lamurre-best",
       "gpu": "AMD Instinct MI250X"
+    },
+    {
+      "arm_id": "vertex_gemini-4-hydrogen-std",
+      "label": "Gemini 4 Hydrogen (API, asked for standard Finnish)",
+      "utterances": 583,
+      "WER": 57.4184,
+      "CER": 17.5505,
+      "SUB": 51.7277,
+      "DEL": 4.5844,
+      "INS": 1.1064,
+      "ref_words": 17625,
+      "empty_hyps": 0,
+      "seconds_per_utterance": 22.158,
+      "model": "gemini-4-hydrogen",
+      "gpu": null
     },
     {
       "arm_id": "ft_whisper-large-v3-fi-parl-gloss",
@@ -448,7 +463,7 @@
       "INS": 2.1447,
       "ref_words": 17625,
       "empty_hyps": 0,
-      "seconds_per_utterance": 1.358,
+      "seconds_per_utterance": 1.414,
       "model": "openai/whisper-large-v3",
       "gpu": "AMD Instinct MI250X"
     },

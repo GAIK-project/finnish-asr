@@ -159,17 +159,25 @@ def score_rows(bench: str) -> list[dict]:
     return rows
 
 
+# sets whose per-utterance files stay out of the repository: a machine has the arms it ran, scores.json has all
+LOCAL_ONLY = {"lamurre_fi", "dental10_fi", "parl_fi", "parl_terms_fi"}
+
+
 def adopted_rows(bench: str, fresh: list[dict]) -> list[dict]:
-    """Committed rows whose per-utterance file is not in the repository (scored and recounted elsewhere, as their
-    meta.json says). Rescoring the other arms must keep them."""
+    """Committed rows whose per-utterance file is not here: every other arm of a LOCAL_ONLY set, and elsewhere the
+    rows scored and recounted on another machine, as their meta.json says. Rescoring must keep them."""
     out_dir = RESULTS_DIR / "benchmarks" / bench
     path, have = out_dir / "scores.json", {r["arm_id"] for r in fresh}
     rows = []
     for row in json.loads(path.read_text(encoding="utf-8"))["arms"] if path.exists() else []:
         meta_path = out_dir / f"{row['arm_id']}.meta.json"
-        if row["arm_id"] in have or not meta_path.exists():
+        if row["arm_id"] in have:
             continue
-        if json.loads(meta_path.read_text(encoding="utf-8")).get("independent_WER_CER_recount_verified"):
+        if bench in LOCAL_ONLY:
+            rows.append(row)
+        elif meta_path.exists() and json.loads(meta_path.read_text(encoding="utf-8")).get(
+            "independent_WER_CER_recount_verified"
+        ):
             rows.append(row)
     return rows
 

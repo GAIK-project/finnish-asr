@@ -51,9 +51,10 @@ This is the main model since 21 Oct 2026: on the SKN dialect test 19.4 % of word
 tag `v1.0`, 21.1 %; Whisper large-v3 40.4 %), level on read speech, and better on names and terms. The model published
 on 13 Oct 2026 stays available as `revision="v1.0"`.
 
-**Against other models (14 Dec 2026):** only Gemini 4 Hydrogen, a paid Google API, is level with it on that test: 19.0 %
-when asked for standard Finnish, a difference within chance (95 % interval −1.1 to +0.4 points). The other services and
-open models get 34 % or more, among them OpenAI gpt-transcribe 41.4 % and NVIDIA Nemotron 3.5 Transcribe 47.6 %
+**Against other models (14 Dec 2026):** this is the best open model we tested on dialects. One paid API, Google's Gemini 4
+Hydrogen, is slightly ahead: as few words wrong on that test (19.0 % when asked for standard Finnish, a difference within
+chance) and fewer meaning errors on a second dialect corpus (11.6 against 13.4 points per 100 words from a blind judge, and
+a second judge agrees). The other services and open models get 34 % or more, among them OpenAI gpt-transcribe 41.4 % and NVIDIA Nemotron 3.5 Transcribe 47.6 %
 ([all results](https://github.com/GAIK-project/finnish-asr#newer-models-december-2026)).
 
 Trained at Haaga-Helia University of Applied Sciences in the [GAIK project](https://gaik.ai/)

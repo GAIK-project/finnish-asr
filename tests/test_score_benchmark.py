@@ -32,6 +32,13 @@ def test_rescoring_keeps_the_adopted_rows(bench: str) -> None:
     assert "vllm_nemotron-3.5-transcribe" in {r["arm_id"] for r in sb.all_rows(bench)}
 
 
+def test_rescoring_a_local_set_keeps_the_arms_run_elsewhere() -> None:
+    committed = json.loads((RESULTS / "lamurre_fi" / "scores.json").read_text(encoding="utf-8"))["arms"]
+    here = [committed[0]]
+    kept = sb.adopted_rows("lamurre_fi", here)
+    assert {r["arm_id"] for r in here + kept} == {r["arm_id"] for r in committed}
+
+
 def test_a_run_under_way_is_left_out(tmp_path, monkeypatch) -> None:
     d = tmp_path / "benchmarks" / "fleurs_fi"
     d.mkdir(parents=True)

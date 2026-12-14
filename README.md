@@ -5,8 +5,8 @@
 # Finnish dialect speech-to-text
 
 **We taught OpenAI's Whisper to understand Finnish dialects.** On dialect speech it gets about half as
-many words wrong as before (40 % → 19 %), far fewer than any other open model we tried, and as few as the best
-paid service, Google's Gemini 4 Hydrogen. Read and parliament speech stay about as good as before. The model and its
+many words wrong as before (40 % → 19 %), far fewer than any other open model we tried. One paid service,
+Google's Gemini 4 Hydrogen, gets as few words wrong and makes somewhat fewer meaning errors. Read and parliament speech stay about as good as before. The model and its
 SKN training data are free to use. **New in December 2026:** five newer models on the same tests, among them
 OpenAI's gpt-transcribe and two from Google ([what changed](#newer-models-december-2026)). **Since 21 Oct 2026**
 the main model is trained on 72 h of Finnish parliament speech as well, which lowered the dialect errors from 21.1 to
@@ -26,10 +26,10 @@ Sciences, in the [GAIK project](https://gaik.ai/), co-funded by the European Uni
 
 <img src="docs/img/leaderboard.svg" alt="Results at a glance: on dialect speech Gemini 4 Hydrogen has 19.0 % and our model 19.4 % of words wrong, a tie; on standard Finnish (FLEURS and VoxPopuli) Gemini 4 Hydrogen is first with 4.8 % and our model is 12th with 8.8 %" width="100%">
 
-- 🗣️ **Dialect speech: our model and Gemini 4 Hydrogen, level.** Ours gets 19.4 % of words wrong, Gemini 4
+- 🗣️ **Dialect speech: ours is the best open model; Gemini 4 Hydrogen, a paid API, is slightly ahead.** Ours gets 19.4 % of words wrong, Gemini 4
   Hydrogen 19.0 % when asked for standard Finnish (39.5 % when asked to write as spoken). The difference is within
-  chance (95 % interval −1.1 to +0.4 points). Ours is open and runs on your own GPU; Gemini is a paid API. Every
-  other model gets 34 % or more: Gemini 3.5 Flash 34.7 %, base Whisper large-v3 40.4 %, OpenAI's gpt-transcribe
+  chance (95 % interval −1.1 to +0.4 points), but on a second dialect corpus two blind judges find fewer meaning
+  errors in Gemini's transcripts (11.6 against 13.4 points per 100 words). Every other model gets 34 % or more: Gemini 3.5 Flash 34.7 %, base Whisper large-v3 40.4 %, OpenAI's gpt-transcribe
   41.4 %.
 - 🏢 **Standard Finnish: the commercial services.** On read and parliament speech (FLEURS and
   VoxPopuli together) Gemini 4 Hydrogen gets 4.8 % of words wrong, Microsoft's MAI-Transcribe-2.5 5.4 %,
@@ -38,8 +38,8 @@ Sciences, in the [GAIK project](https://gaik.ai/), co-funded by the European Uni
   meaning errors in our models' dialect transcripts than in base Whisper's.
 - 🔌 **None of the API services we tested in October handled dialects.** On the second dialect corpus a blind judge gives
   Gemini 3.5 Flash 27.2 and OpenAI's gpt-4o-transcribe 34.2 meaning-error points per 100 words, more
-  than base Whisper (24.4); our model gets 11.7 (round 5 of the judge, below). Gemini 4 Hydrogen has not been
-  judged on that corpus yet, so its dialect result rests on one test.
+  than base Whisper (24.4); our model gets 11.7 (round 5 of the judge, below). Gemini 4 Hydrogen, released in
+  November, is the first that does ([round 7](#7-do-other-ai-judges-agree)).
 
 | Our model against the model it started from | Whisper large-v3 | Our model |
 |---|--:|--:|
@@ -128,7 +128,7 @@ Two scores: word error rate counts every word that differs, the blind judge only
 
 <img src="docs/img/dialect-ranking.svg" alt="Dialect test word error rate: Gemini 4 Hydrogen asked for standard Finnish 19.0 %, our main model 19.4 %, our first model 21.1 %; every other model 34 % or more; base Whisper 40.4 %" width="100%">
 
-Across the open test sets, our model is level with Gemini 4 Hydrogen on dialect speech; on read sentences and
+Across the open test sets, our model gets as few words wrong as Gemini 4 Hydrogen on dialect speech; on read sentences and
 parliament speech Gemini 4 Hydrogen and gpt-transcribe are better:
 
 <img src="docs/img/across-sets.svg" alt="Word error rate of Whisper large-v3, our model, gpt-transcribe and Gemini 4 Hydrogen on SKN dialects, FLEURS and VoxPopuli" width="100%">
@@ -141,8 +141,8 @@ run too, but their references leave out fillers and were never checked, so read 
 rough hint ([ten dental webinars](docs/REPORT.md#ten-dental-webinars-references-not-checked)).
 
 So: use our model for dialect speech when the audio must stay on your own hardware or every hour must not cost
-extra; where a paid cloud service is fine, Gemini 4 Hydrogen asked for standard Finnish does as well on dialects and
-better on standard Finnish. For standard business Finnish with many names, Gemini 3.5 Flash and plain Whisper large-v3
+extra; where a paid cloud service is fine, Gemini 4 Hydrogen asked for standard Finnish does slightly better on dialects
+and clearly better on standard Finnish. For standard business Finnish with many names, Gemini 3.5 Flash and plain Whisper large-v3
 did best on the clip, which the December models have not been run on (gpt-transcribe has). 🔊 [Hear the differences](https://gaik-project.github.io/finnish-asr/listen.html)
 
 ## 7. Do other AI judges agree?
@@ -169,6 +169,21 @@ GPT-6.1-sol prefers the same transcript as Claude in 93 % of pairs, gpt-oss-120b
 `la-murre` version is small with every judge (0.2–0.4 points); read it as a tie on this corpus. The fourth round,
 with the `all-skn` version, and the second round's open judges (Gemma 4 31B, Qwen3.6 27B, 92–93 % agreement) are
 [in the report](docs/REPORT.md#second-opinions-open-model-judges-on-csc-aitta).
+
+**Round 7 (14 Dec 2026): Gemini 4 Hydrogen against our main model.** The same blind task with three transcripts per
+segment. Claude judged 582 of the 583 segments, GPT-6.2 Sol a seeded sample of 200:
+
+| Meaning-error points per 100 words | Claude Opus 5.5 (582) | GPT-6.2 Sol (200) |
+|---|--:|--:|
+| Gemini 4 Hydrogen (asked for standard Finnish) | **11.6** | **13.7** |
+| Ours, main model | 13.4 | 18.8 |
+| Whisper large-v3 | 23.2 | 34.4 |
+| Gemini minus ours, 95 % interval | −1.8 (−3.3 to −0.3) | −5.1 (−7.7 to −2.6) |
+
+Both judges put Gemini ahead, in 8 of the 10 localities each, and agree on 86 % of pairs
+([`agreement-r7.json`](results/judgements_dialect/lamurre_fi/agreement-r7.json)). By Claude's count Gemini
+makes fewer errors overall but more critical ones (23 against our 12). The scale moves between
+rounds (our model 11.7 in round 5, 13.4 here), so compare within a round. Neither judge is made by Google.
 
 ## 8. Why it got better
 
@@ -285,7 +300,7 @@ spontaneous speech from mostly elderly speakers, recorded in the 1960s–70s.
 |---|--:|--:|--:|--:|--:|--:|--:|
 | **Ours: pilot, FLEURS + VoxPopuli only** | – | – | 7.1 | 10.8 | – | 1.6 | 0.95 |
 | **Ours: all-skn version** | – | 57.8 | 7.5 | 11.9 | 10.6 | 1.7 | 0.96 |
-| Gemini 4 Hydrogen (API, asked for standard Finnish) | 19.0 | – | 2.2 | 9.7 | – | 0.9 | 8.77 |
+| Gemini 4 Hydrogen (API, asked for standard Finnish) | 19.0 | 57.4 | 2.2 | 9.7 | – | 0.9 | 8.77 |
 | **Ours: main model (parl)** | 19.4 | 57.4 | 7.6 | 11.1 | 8.5 | 1.8 | 0.98 |
 | **Ours: la-murre version** | 19.7 | 57.4 | 7.8 | 11.4 | 9.2 | 1.8 | 0.96 |
 | **Ours: first model (v1.0)** | 21.1 | 58.1 | 7.6 | 10.8 | 11.4 | 1.7 | 0.98 |
@@ -351,15 +366,16 @@ Google **Gemini 4 Hydrogen** (12 Nov) and **Gemini Transcribe 1** (10 Dec), Micr
 open **Rumble-2-Flash** (Reson8, 0.5B, revision `95bd5f91`). Coverage and references matched exactly and a separate
 WER recount agreed for every output.
 
-- **Gemini 4 Hydrogen is the first model to match ours on dialects**, and it is the best of all on FLEURS (2.2 %).
+- **Gemini 4 Hydrogen is the first model to match ours on dialects, and on meaning it is slightly ahead**: as few words
+  wrong on SKN, fewer meaning errors on LA-murre ([round 7](#7-do-other-ai-judges-agree)). It is the best of all on FLEURS (2.2 %).
   It got the two prompts written for Gemini 3.5 Flash in October, unchanged, with low thinking; no test row was used to
   tune a prompt. The prompt decides the dialect result: 19.0 % when asked for standard Finnish word forms, 39.5 % when
   asked to write as spoken, because SKN's reference is in standard Finnish. On FLEURS and VoxPopuli the two prompts
   differ little (2.2 against 2.6 %, 9.7 against 10.4 %).
-- **Read the dialect tie with care.** SKN is a public corpus, and our test split has been on Hugging Face since
-  13 Oct 2026, a month before Gemini 4 came out; whether Google trained on either is unknown. We saw no clear sign of it:
-  of the 395 segments of 25 words or more it got 7 exactly right and our model 1. The confirming test, the blind judge
-  on LA-murre, has not been run for it.
+- **Whether Google trained on these corpora is unknown.** SKN is public, and our test split has been on Hugging Face
+  since 13 Oct 2026, a month before Gemini 4 came out; LA-murre can be downloaded from Kielipankki. We saw no clear sign
+  of it: of SKN's 395 segments of 25 words or more it got 7 exactly right and our model 1. LA-murre's references are in
+  dialect spelling and this cut of them is not published, so its result is harder to explain by memory.
 - **gpt-transcribe is far better than gpt-4o-transcribe on dialects** (41.4 against 62.5 %) because it leaves out less
   (12 against 46 % of the words), but it is only level with base Whisper. In 5 of the 600 segments it wrote partly Estonian,
   although Finnish was set as the language.
@@ -368,7 +384,7 @@ WER recount agreed for every output.
   takes no prompt, so it cannot be asked for standard Finnish word forms.
 - **Rumble-2-Flash**, small enough for a laptop, gets 46.6 % on dialects, 11.1 % on FLEURS and 12.6 % on VoxPopuli: far
   better at Finnish than Qwen3-ASR, whose 0.6B version it was made from, but behind Whisper large-v3.
-- **Not run:** LA-murre, which needs a new judge round to mean anything, and the parliament set, whose licence has a
+- **Not run:** LA-murre for the other four, which needs a judge round to mean anything, and the parliament set, whose licence has a
   personal-data condition (+PRIV), so its audio is not sent to outside services. Cohere Transcribe 2 (7 Dec 2026) does
   not support Finnish.
 - **Their s / clip is not comparable with the other rows.** The services' times include waiting on rate limits, above all
@@ -694,6 +710,8 @@ bash $L prepare lamurre && bash $L run bench hf --bench lamurre_fi && bash $L fe
 uv run python scripts/judge_dialect.py --round r2 --arms hf_whisper-large-v3,ft_whisper-large-v3-fi-skn,ft_whisper-large-v3-fi-skn-punct-best,ft_whisper-large-v3-fi-skn-lamurre-best
 uv run python scripts/judge_dialect.py --round r2 --arms <the same> --provider aitta --judge-model openai/gpt-oss-120b
 uv run python scripts/judge_agreement.py --round r2
+uv run python scripts/judge_dialect.py --round r7 --arms hf_whisper-large-v3,ft_whisper-large-v3-fi-parl,vertex_gemini-4-hydrogen-std
+uv run python scripts/judge_dialect.py --round r7 --arms <the same> --per-locality 20 --provider azure --judge-model gpt-6.2-sol
 uv run python scripts/judge_dialect.py --round r3 --arms hf_whisper-large-v3,ft_whisper-large-v3-fi-skn-punct-best,ft_whisper-large-v3-fi-skn-punct-ts
 
 # the API services on every test set (FLEURS, VoxPopuli and LA-murre WAVs: bash $L fetch-audio <bench>)
