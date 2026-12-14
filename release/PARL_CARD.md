@@ -48,11 +48,13 @@ fine-tune of [openai/whisper-large-v3](https://huggingface.co/openai/whisper-lar
 sentences and 72 hours of Finnish parliament speech, so it also writes names, acronyms and terms more often right.
 
 This is the main model since 21 Oct 2026: on the SKN dialect test 19.4 % of words wrong (the first published model,
-tag `v1.0`, 21.1 %; Whisper large-v3 40.4 %), level on read speech, and better on names and terms. Of the other models tested up to 14 Dec 2026 only one is level
-with it on that test: Gemini 4 Hydrogen, a paid Google API, with 19.0 % when asked for standard Finnish (the difference
-is within chance, 95 % interval −1.1 to +0.4 points). The other services and open models get 34 % or more, among them
-OpenAI gpt-transcribe 41.4 % and NVIDIA Nemotron 3.5 Transcribe 47.6 %
-([all results](https://github.com/GAIK-project/finnish-asr#newer-models-december-2026)). The model published on 13 Oct 2026 stays available as `revision="v1.0"`.
+tag `v1.0`, 21.1 %; Whisper large-v3 40.4 %), level on read speech, and better on names and terms. The model published
+on 13 Oct 2026 stays available as `revision="v1.0"`.
+
+**Against other models (14 Dec 2026):** only Gemini 4 Hydrogen, a paid Google API, is level with it on that test: 19.0 %
+when asked for standard Finnish, a difference within chance (95 % interval −1.1 to +0.4 points). The other services and
+open models get 34 % or more, among them OpenAI gpt-transcribe 41.4 % and NVIDIA Nemotron 3.5 Transcribe 47.6 %
+([all results](https://github.com/GAIK-project/finnish-asr#newer-models-december-2026)).
 
 Trained at Haaga-Helia University of Applied Sciences in the [GAIK project](https://gaik.ai/)
 (Generative AI-enhanced Knowledge Management in Business), a research project led by Haaga-Helia
@@ -64,7 +66,7 @@ with the University of Helsinki and Tampere University, co-funded by the Europea
 
 📊 [code, method and all results: GAIK-project/finnish-asr](https://github.com/GAIK-project/finnish-asr) · 🧰 [gaik-toolkit](https://github.com/GAIK-project/gaik-toolkit) · 🌐 [gaik.ai](https://gaik.ai/)
 
-![Dialect test word error rate of every model: Gemini 4 Hydrogen asked for standard Finnish 19.0 %, this model 19.4 %, the first model 21.1 %, Gemini 3.5 Flash 34.7 %, Whisper large-v3 40.4 %](dialect-ranking.svg)
+![Dialect test word error rate of every model: Gemini 4 Hydrogen asked for standard Finnish 19.0 %, this model 19.4 %, the first model 21.1 %, Gemini 3.5 Flash 34.7 %, Whisper large-v3 40.4 %](https://gaik-project.github.io/finnish-asr/img/dialect-ranking.svg)
 
 ## Results
 
